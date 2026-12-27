@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block naglowek %}Dane i AI{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">🤖 Gemini</div><div class="card-body">
+    <p>Status: {% if ma_klucz %}<span class="badge text-bg-success">klucz ustawiony</span>{% else %}<span class="badge text-bg-warning">brak klucza, działa tylko słownik</span>{% endif %}<br><small>Model: {{ model }}</small></p>
+    {% if not ma_klucz %}<ol class="small"><li>Utwórz darmowy klucz w <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.</li><li>Wklej go do pliku <code>klucz_gemini.txt</code> obok <code>app.py</code>.</li><li>Odśwież stronę i kliknij test.</li></ol>{% endif %}
+    {% if blad %}<div class="alert alert-danger small">Ostatni błąd: {{ blad }}</div>{% endif %}
+    <form method="post" action="{{ url_for('test_ai') }}" class="d-inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sm btn-primary">Testuj Gemini</button></form>
+    <form method="post" action="{{ url_for('popraw_kategorie') }}" class="d-inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sm btn-outline-success">Popraw stare kategorie</button></form>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Import i eksport ({{ ile }} wpisów)</div><div class="card-body">
+    <p class="small text-body-secondary">CSV lub XLSX z kolumnami <code>data, typ, kategoria, rodzaj_kosztu, opis, kwota</code>. Data w formacie RRRR-MM-DD.</p>
+    <form method="post" action="{{ url_for('import_csv') }}" enctype="multipart/form-data" class="d-flex gap-2 mb-3"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="file" name="plik" accept=".csv,.xlsx" class="form-control form-control-sm" required><button class="btn btn-sm btn-outline-primary">Importuj</button></form>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('eksport') }}">⬇ Eksport CSV</a>
+    <form method="post" action="{{ url_for('demo') }}" class="d-inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sm btn-outline-warning">Załaduj demo</button></form>
+    <form method="post" action="{{ url_for('wyczysc') }}" class="d-flex gap-2 mt-3"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="potwierdz" class="form-control form-control-sm" placeholder="wpisz USUŃ"><button class="btn btn-sm btn-outline-danger text-nowrap">Wyczyść transakcje</button></form>
+  </div></div></div>
+  <div class="col-12"><div class="card"><div class="card-header">🧠 Czego aplikacja nauczyła się od Ciebie ({{ reguly|length }})</div><div class="card-body">
+    {% for r in reguly %}<form method="post" action="{{ url_for('regula_usun') }}" class="d-inline-block me-2 mb-2"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="produkt" value="{{ r.produkt }}">
+      <span class="badge text-bg-light border">{{ r.produkt }} → {{ r.kategoria }} <button class="btn-close btn-sm" style="font-size:.6rem" aria-label="Usuń regułę"></button></span></form>
+    {% else %}<span class="text-body-secondary">Popraw kategorię dowolnego wpisu, a pojawi się tu reguła.</span>{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

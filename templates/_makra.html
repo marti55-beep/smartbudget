@@ -1,0 +1,32 @@
+{% macro kpi(tytul, wartosc, opis='', klasa='') %}
+<div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body">
+  <small class="text-body-secondary">{{ tytul }}</small>
+  <div class="kpi {{ klasa }}">{{ wartosc }}</div>
+  <small class="text-body-secondary">{{ opis }}</small>
+</div></div></div>
+{% endmacro %}
+
+{% macro tabela(wpisy, csrf) %}
+<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
+  <thead><tr><th>Data</th><th>Opis</th><th>Kategoria</th><th class="text-end">Kwota</th><th></th></tr></thead>
+  <tbody>
+  {% for t in wpisy %}
+    <tr>
+      <td class="text-nowrap">{{ t.data }}</td>
+      <td>{{ t.opis }} {% if t.zrodlo == 'do sprawdzenia' %}<span class="badge text-bg-warning">sprawdź</span>{% elif t.zrodlo == 'AI' %}<span class="badge text-bg-info">AI</span>{% endif %}</td>
+      <td>{% if t.typ == 'Wydatek' %}<a href="{{ url_for('kategoria', nazwa=t.kategoria) if t.kategoria in KATEGORIE else '#' }}">{{ t.kategoria }}</a>{% if t.podkategoria %}<small class="text-body-secondary"> · {{ t.podkategoria }}</small>{% endif %}{% else %}Przychód{% endif %}</td>
+      <td class="text-end text-nowrap fw-semibold {{ 'text-success' if t.typ == 'Przychód' }}">{{ t.kwota|zl }}</td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-link p-0 me-2" href="{{ url_for('edytuj', i=t.id, wroc=request.full_path) }}">Edytuj</a>
+        <form method="post" action="{{ url_for('usun', i=t.id) }}" class="d-inline" onsubmit="return confirm('Usunąć wpis?')">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="wroc" value="{{ request.full_path }}">
+          <button class="btn btn-sm btn-link text-danger p-0">Usuń</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="text-center text-body-secondary py-4">Brak wpisów.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endmacro %}

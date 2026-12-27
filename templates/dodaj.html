@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block naglowek %}Dodaj{% endblock %}
+{% block content %}
+{% if pozycje %}
+<div class="card mb-3"><div class="card-header">Sprawdź przed zapisem</div><div class="card-body">
+<form method="post" action="{{ url_for('zapisz_liste') }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="mb-2" style="max-width:200px"><label class="form-label small">Data zakupów</label><input type="date" name="data" value="{{ dzis }}" class="form-control" required></div>
+  <div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>Produkt</th><th>Kwota</th><th>Kategoria</th><th>Skąd</th></tr></thead><tbody>
+    {% for p in pozycje %}<tr>
+      <td><input name="opis" value="{{ p.opis }}" class="form-control form-control-sm"></td>
+      <td><input name="kwota" value="{{ '%.2f'|format(p.kwota) }}" class="form-control form-control-sm" style="width:100px"></td>
+      <td><select name="kategoria" class="form-select form-select-sm">{% for k in KATEGORIE %}<option {{ 'selected' if k == p.kategoria }}>{{ k }}</option>{% endfor %}</select>
+        <input type="hidden" name="proponowana" value="{{ p.kategoria }}"><input type="hidden" name="podkategoria" value="{{ p.podkategoria }}"><input type="hidden" name="zrodlo" value="{{ p.zrodlo }}"></td>
+      <td><span class="badge {{ 'text-bg-warning' if p.zrodlo == 'do sprawdzenia' else 'text-bg-secondary' }}">{{ p.zrodlo }}</span> <small>{{ p.podkategoria }}</small></td>
+    </tr>{% endfor %}
+  </tbody></table></div>
+  <button class="btn btn-success">Zapisz wszystko</button>
+</form></div></div>
+{% endif %}
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">⚡ Szybkie dodawanie listy</div><div class="card-body">
+    <form method="post" action="{{ url_for('szybkie') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <textarea name="lista" rows="5" class="form-control mb-2" placeholder="ketchup 6,99&#10;mleko 3,50&#10;płyn do naczyń 8,99" required>{{ lista or '' }}</textarea>
+      <button class="btn btn-success">Rozpoznaj kategorie</button>
+    </form></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">🧾 Zdjęcie paragonu (Gemini)</div><div class="card-body">
+    {% if ma_klucz %}
+    <form method="post" action="{{ url_for('paragon') }}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="file" name="zdjecie" accept="image/jpeg,image/png,image/webp" class="form-control mb-2" required>
+      <button class="btn btn-outline-primary">Odczytaj paragon</button>
+      <div class="form-text">Zdjęcie jest wysyłane do Google.</div>
+    </form>
+    {% else %}<p class="text-body-secondary mb-0">Dodaj klucz Gemini (zakładka <a href="{{ url_for('dane') }}">Dane i AI</a>), żeby odczytywać paragony ze zdjęć.</p>{% endif %}
+  </div></div></div>
+  <div class="col-12"><div class="card"><div class="card-header">Pojedynczy wpis</div><div class="card-body">
+    <form method="post" action="{{ url_for('dodaj_zapisz') }}" class="row g-2"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="col-md-2"><label class="form-label small">Typ</label><select name="typ" class="form-select"><option>Wydatek</option><option>Przychód</option></select></div>
+      <div class="col-md-2"><label class="form-label small">Data</label><input type="date" name="data" value="{{ dzis }}" class="form-control" required></div>
+      <div class="col-md-4"><label class="form-label small">Opis</label><input name="opis" class="form-control" placeholder="np. ketchup" required></div>
+      <div class="col-md-2"><label class="form-label small">Kwota (zł)</label><input name="kwota" inputmode="decimal" class="form-control" placeholder="6,99" required></div>
+      <div class="col-md-4"><label class="form-label small">Kategoria (dla wydatku)</label><select name="kategoria" class="form-select"><option value="AUTO">✨ Automatycznie</option>{% for k in KATEGORIE %}<option>{{ k }}</option>{% endfor %}</select></div>
+      <div class="col-md-2"><label class="form-label small">Charakter</label><select name="rodzaj_kosztu" class="form-select"><option>Zmienny</option><option>Stały</option></select></div>
+      <div class="col-md-2 d-flex align-items-end"><button class="btn btn-success w-100">Zapisz</button></div>
+    </form></div></div></div>
+</div>
+{% endblock %}

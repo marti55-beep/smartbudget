@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "_makra.html" import kpi, tabela %}
+{% block naglowek %}{{ tytul }} · {{ miesiac_nazwa }}{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  {{ kpi('Razem w miesiącu', razem|zl) }}
+  {% if typ == 'Wydatek' %}{{ kpi('Koszty stałe', stale|zl) }}{{ kpi('Koszty zmienne', zmienne|zl) }}{% endif %}
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Ostatnie 6 miesięcy</div><div class="card-body"><div class="wykres"><canvas id="c1"></canvas></div></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header">{{ 'Kategorie' if typ == 'Wydatek' else 'Źródła przychodu' }}</div><div class="card-body">
+    {% for x in grupy %}<div class="d-flex justify-content-between"><span>{{ x.nazwa }}</span><span>{{ x.kwota|zl }} · {{ x.procent }}%</span></div>
+    <div class="progress mb-2" style="height:6px"><div class="progress-bar bg-success" style="width:{{ x.procent }}%"></div></div>
+    {% else %}<span class="text-body-secondary">Brak danych.</span>{% endfor %}
+  </div></div></div>
+</div>
+<div class="card"><div class="card-header d-flex justify-content-between flex-wrap gap-2">
+  <span>{{ 'Wyniki wyszukiwania (wszystkie miesiące)' if q else 'Rejestr' }} ({{ wpisy|length }})</span>
+  {% if typ == 'Wydatek' %}<form class="d-flex gap-1"><input name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Szukaj, np. ketchup"><button class="btn btn-sm btn-outline-secondary">Szukaj</button></form>{% endif %}
+</div><div class="card-body">{{ tabela(wpisy, csrf) }}</div></div>
+{% endblock %}
+{% block scripts %}<script>
+wykres('c1','bar',{{ trend.miesiace|tojson }},[{label:{{ tytul|tojson }},data:{{ (trend.wydatki if typ == 'Wydatek' else trend.przychody)|tojson }},backgroundColor:{{ ('#e03131' if typ == 'Wydatek' else '#2f9e6e')|tojson }},borderRadius:6}]);
+</script>{% endblock %}

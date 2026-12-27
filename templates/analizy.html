@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% from "_makra.html" import kpi %}
+{% block naglowek %}Analizy · {{ miesiac_nazwa }}{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Ile przychodu wydano</div><div class="card-body text-center">
+    <div class="wykres" style="height:200px"><canvas id="c0"></canvas></div>
+    <div class="kpi">{{ (procent ~ '%') if procent is not none else 'brak przychodów' }}</div>
+  </div></div></div>
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header">Przychody i wydatki, 12 miesięcy</div><div class="card-body"><div class="wykres"><canvas id="c1"></canvas></div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Kalendarz wydatków</div><div class="card-body">
+    <div class="kal">{% for d in ['Pn','Wt','Śr','Cz','Pt','So','Nd'] %}<div style="min-height:0" class="fw-bold">{{ d }}</div>{% endfor %}
+    {% for t in kalendarz %}{% for d in t %}<div {% if d %}style="background:rgba(224,49,49,{{ d.moc }})" title="{{ d.kwota|zl }}"{% endif %}>{% if d %}<b>{{ d.dzien }}</b>{% if d.kwota %}<br>{{ d.kwota|round|int }}{% endif %}{% endif %}</div>{% endfor %}{% endfor %}
+    </div></div></div></div>
+  <div class="col-lg-6"><div class="card mb-3"><div class="card-header">5 największych wydatków</div><div class="card-body">
+    {% for t in top %}<div class="d-flex justify-content-between border-bottom py-1"><span>{{ t.opis }}</span><b>{{ t.kwota|zl }}</b></div>{% else %}<span class="text-body-secondary">Brak danych.</span>{% endfor %}
+  </div></div>
+  <div class="card"><div class="card-header">🔮 Co jeśli ograniczę wydatki?</div><div class="card-body">
+    <select id="kat" class="form-select mb-2">{% for g in grupy %}<option value="{{ g.kwota }}">{{ g.nazwa }} ({{ g.kwota|zl }})</option>{% endfor %}</select>
+    <label class="form-label">Mniej o <b id="ile">20</b>%</label>
+    <input type="range" id="suwak" class="form-range" min="5" max="100" step="5" value="20">
+    <div id="wynik" class="alert alert-success mb-0"></div>
+  </div></div></div>
+</div>
+<div class="card"><div class="card-header">Bilans miesiąc po miesiącu</div><div class="card-body"><div class="wykres"><canvas id="c2"></canvas></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const t = {{ trend|tojson }};
+wykres('c0','doughnut',['Wydane','Zostało'],[{data:[{{ wydatki }},{{ [przychody - wydatki, 0]|max }}],backgroundColor:['#e03131','#2f9e6e']}],{cutout:'72%'});
+wykres('c1','bar',t.miesiace,[{label:'Przychody',data:t.przychody,backgroundColor:'#2f9e6e'},{label:'Wydatki',data:t.wydatki,backgroundColor:'#e03131'}]);
+wykres('c2','line',t.miesiace,[{label:'Bilans (zł)',data:t.bilans,borderColor:'#4c6ef5',backgroundColor:'rgba(76,110,245,.15)',fill:true,tension:.25}]);
+function policz(){
+  const k = +document.getElementById('kat').value || 0, p = +document.getElementById('suwak').value;
+  document.getElementById('ile').textContent = p;
+  const m = k*p/100, f = x => x.toLocaleString('pl-PL',{style:'currency',currency:'PLN'});
+  document.getElementById('wynik').textContent = `Oszczędzisz ${f(m)} miesięcznie, czyli ${f(m*12)} rocznie.`;
+}
+document.getElementById('kat').addEventListener('change',policz);
+document.getElementById('suwak').addEventListener('input',policz);
+policz();
+</script>{% endblock %}

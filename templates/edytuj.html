@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block naglowek %}Edytuj wpis{% endblock %}
+{% block content %}
+<div class="card" style="max-width:520px"><div class="card-body"><form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="wroc" value="{{ powrot }}">
+  <label class="form-label">Data</label><input type="date" name="data" value="{{ tx.data }}" class="form-control mb-2" required>
+  <label class="form-label">Opis</label><input name="opis" value="{{ tx.opis }}" class="form-control mb-2">
+  <label class="form-label">Kwota (zł)</label><input name="kwota" value="{{ '%.2f'|format(tx.kwota) }}" class="form-control mb-2" required>
+  {% if tx.typ == 'Wydatek' %}
+  <label class="form-label">Kategoria</label><select name="kategoria" class="form-select mb-2">{% for k in KATEGORIE %}<option {{ 'selected' if k == tx.kategoria }}>{{ k }}</option>{% endfor %}</select>
+  <label class="form-label">Podkategoria</label><input name="podkategoria" list="pod" value="{{ tx.podkategoria or '' }}" class="form-control mb-2">
+  <datalist id="pod">{% for p in podpowiedzi %}<option value="{{ p }}">{% endfor %}</datalist>
+  <label class="form-label">Charakter</label><select name="rodzaj_kosztu" class="form-select mb-3"><option>Zmienny</option><option {{ 'selected' if tx.rodzaj_kosztu == 'Stały' }}>Stały</option></select>
+  {% endif %}
+  <button class="btn btn-success">Zapisz</button> <a href="{{ url_for('pulpit') }}" class="btn btn-link">Anuluj</a>
+</form></div></div>
+{% endblock %}

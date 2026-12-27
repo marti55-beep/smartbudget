@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block naglowek %}Kategorie · {{ miesiac_nazwa }}{% endblock %}
+{% block content %}
+<p class="text-body-secondary">Kliknij kategorię, żeby zobaczyć produkty.</p>
+<div class="row g-3">
+{% for k in kategorie if k.nazwa in KATEGORIE %}
+  <div class="col-sm-6 col-lg-4 col-xxl-3"><a class="card kafel h-100" href="{{ url_for('kategoria', nazwa=k.nazwa) }}"><div class="card-body">
+    <div class="ikona">{{ k.ikona }}</div>
+    <div class="fw-semibold">{{ k.nazwa }}</div>
+    <div class="kpi">{{ k.kwota|zl }}</div>
+    <div class="progress my-1" style="height:8px"><div class="progress-bar" style="width:{{ [k.procent,100]|min }}%;background:{{ '#e03131' if k.roznica > 0 else k.kolor }}"></div></div>
+    <small class="text-body-secondary">{{ k.procent }}% z {{ k.plan|zl }}</small>
+  </div></a></div>
+{% endfor %}
+</div>
+{% endblock %}

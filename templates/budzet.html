@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block naglowek %}Budżet · {{ miesiac_nazwa }}{% endblock %}
+{% block content %}
+<div class="card mb-3"><div class="card-header">Plan vs wykonanie</div><div class="card-body table-responsive">
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<table class="table table-sm align-middle"><thead><tr><th>Kategoria</th><th>Plan (zł)</th><th class="text-end">Wykonanie</th><th class="text-end">Odchylenie</th><th>Wykorzystanie</th></tr></thead><tbody>
+{% for r in wiersze %}<tr>
+  <td>{{ r.ikona }} {{ r.nazwa }}</td>
+  <td>{% if r.nazwa in KATEGORIE %}<input type="number" min="0" step="0.01" name="plan_{{ r.nazwa }}" value="{{ '%g'|format(r.plan) }}" class="form-control form-control-sm" style="width:110px">{% endif %}</td>
+  <td class="text-end">{{ r.kwota|zl }}</td>
+  <td class="text-end {{ 'text-danger fw-bold' if r.roznica > 0 else 'text-success' }}">{{ r.roznica|zl(true) }}</td>
+  <td style="min-width:140px"><div class="progress"><div class="progress-bar {{ 'bg-danger' if r.procent > 100 else 'bg-warning' if r.procent > 80 else 'bg-success' }}" style="width:{{ [r.procent,100]|min }}%"></div></div><small>{{ r.procent }}%</small></td>
+</tr>{% endfor %}
+</tbody></table><button class="btn btn-dark btn-sm">Zapisz plan</button></form></div></div>
+<div class="card"><div class="card-header">🔁 Płatności cykliczne (czynsz, subskrypcje, pensja)</div><div class="card-body">
+<form method="post" action="{{ url_for('cykliczne_dodaj') }}" class="row g-2 mb-3"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="col-md-2"><select name="typ" class="form-select"><option>Wydatek</option><option>Przychód</option></select></div>
+  <div class="col-md-4"><input name="opis" class="form-control" placeholder="np. Netflix" required></div>
+  <div class="col-md-2"><input name="kwota" inputmode="decimal" class="form-control" placeholder="kwota" required></div>
+  <div class="col-md-2"><input type="number" name="dzien" min="1" max="31" class="form-control" placeholder="dzień mies." required></div>
+  <div class="col-md-2"><button class="btn btn-success w-100">Dodaj</button></div>
+</form>
+{% for c in cykliczne %}<div class="d-flex gap-3 border-bottom py-1 align-items-center">
+  <span class="me-auto">{{ c.opis }} <small class="text-body-secondary">{{ c.kategoria }}, {{ c.dzien }}. dnia</small></span><b>{{ c.kwota|zl }}</b>
+  <form method="post" action="{{ url_for('cykliczne_usun', i=c.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-link btn-sm text-danger p-0">Usuń</button></form>
+</div>{% else %}<span class="text-body-secondary">Nie masz jeszcze płatności cyklicznych.</span>{% endfor %}
+{% if cykliczne %}<form method="post" action="{{ url_for('cykliczne_ksieguj') }}" class="mt-3"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="wroc" value="{{ url_for('budzet') }}"><button class="btn btn-outline-primary btn-sm">Zaksięguj brakujące za {{ miesiac_nazwa }}</button></form>{% endif %}
+</div></div>
+{% endblock %}

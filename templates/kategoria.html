@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% from "_makra.html" import tabela %}
+{% block naglowek %}{{ KATEGORIE[nazwa][0] }} {{ nazwa }} · {{ 'cała historia' if caly else miesiac_nazwa }}{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 flex-wrap mb-3">
+  <a href="{{ url_for('kategorie') }}" class="btn btn-sm btn-outline-secondary">← Kategorie</a>
+  <a href="{{ url_for('kategoria', nazwa=nazwa) }}" class="btn btn-sm {{ 'btn-outline-success' if caly else 'btn-success' }}">Ten miesiąc</a>
+  <a href="{{ url_for('kategoria', nazwa=nazwa, zakres='wszystko') }}" class="btn btn-sm {{ 'btn-success' if caly else 'btn-outline-success' }}">Cała historia</a>
+  <span class="ms-auto fw-bold">Razem: {{ razem|zl }}</span>
+</div>
+<div class="d-flex gap-2 flex-wrap mb-3">
+  {% set z = 'wszystko' if caly else none %}
+  <a class="btn btn-sm rounded-pill {{ 'btn-outline-secondary' if pod else 'btn-secondary' }}" href="{{ url_for('kategoria', nazwa=nazwa, zakres=z) }}">Wszystko</a>
+  {% for p in podkategorie %}<a class="btn btn-sm rounded-pill {{ 'btn-secondary' if pod == p.nazwa else 'btn-outline-secondary' }}" href="{{ url_for('kategoria', nazwa=nazwa, zakres=z, pod=p.nazwa) }}">{{ p.nazwa }} · {{ p.kwota|zl }}</a>{% endfor %}
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Produkty ({{ produkty|length }})</div><div class="card-body table-responsive">
+    <table class="table table-sm align-middle"><thead><tr><th>Produkt</th><th>Razy</th><th class="text-end">Średnio</th><th class="text-end">Ostatnio</th><th class="text-end">Razem</th></tr></thead><tbody>
+    {% for p in produkty %}<tr>
+      <td>{{ p.nazwa|capitalize }}<br><small class="text-body-secondary">{{ p.podkategoria }}</small></td>
+      <td>{{ p.ile }}</td><td class="text-end">{{ p.srednia|zl }}</td>
+      <td class="text-end">{{ p.ostatnia|zl }}{% if p.zmiana %}<br><small class="{{ 'text-danger' if p.zmiana > 0 else 'text-success' }}">{{ '▲' if p.zmiana > 0 else '▼' }} {{ p.zmiana|abs|zl }}</small>{% endif %}</td>
+      <td class="text-end fw-semibold">{{ p.suma|zl }}</td>
+    </tr>{% else %}<tr><td colspan="5" class="text-body-secondary">Brak produktów w tym okresie.</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+  <div class="col-lg-5"><div class="card mb-3"><div class="card-header">Podkategorie</div><div class="card-body"><div class="wykres"><canvas id="c1"></canvas></div></div></div>
+    <div class="card"><div class="card-header">Ostatnie 6 miesięcy</div><div class="card-body"><div class="wykres"><canvas id="c2"></canvas></div></div></div></div>
+</div>
+<div class="card"><div class="card-header">Wszystkie zakupy</div><div class="card-body">{{ tabela(wpisy, csrf) }}</div></div>
+{% endblock %}
+{% block scripts %}<script>
+const p = {{ podkategorie|tojson }};
+wykres('c1','doughnut',p.map(x=>x.nazwa),[{data:p.map(x=>x.kwota),backgroundColor:p.map((_,i)=>`hsl(${(150+i*47)%360} 60% 48%)`)}],{plugins:{legend:{position:'bottom'}}});
+wykres('c2','bar',{{ trend.miesiace|tojson }},[{label:'Wydatki',data:{{ trend.wydatki|tojson }},backgroundColor:{{ KATEGORIE[nazwa][1]|tojson }},borderRadius:6}],{plugins:{legend:{display:false}}});
+</script>{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% from "_makra.html" import kpi, tabela %}
+{% block naglowek %}Pulpit · {{ miesiac_nazwa }}{% endblock %}
+{% block content %}
+{% if not ostatnie %}
+<div class="card mb-3"><div class="card-body d-flex gap-2 flex-wrap align-items-center">
+  <span class="me-auto">W tym miesiącu nie ma jeszcze wpisów.</span>
+  <a class="btn btn-success" href="{{ url_for('dodaj') }}">Dodaj pierwszy</a>
+  <form method="post" action="{{ url_for('demo') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-outline-secondary">Załaduj demo</button></form>
+</div></div>
+{% endif %}
+<div class="row g-3 mb-3">
+  {{ kpi('Przychody', przychody|zl, '', 'text-success') }}
+  {{ kpi('Wydatki', wydatki|zl, 'plan: ' ~ (plan_suma|zl), 'text-danger') }}
+  {{ kpi('Zostaje', bilans|zl, ('wydane ' ~ procent ~ '% przychodu') if procent is not none else 'brak przychodów', 'text-success' if bilans >= 0 else 'text-danger') }}
+  {% if dziennie is not none %}{{ kpi('Możesz dziś wydać', dziennie|zl, 'dziennie przez ' ~ prog.zostalo_dni ~ ' dni, w ramach planu') }}
+  {% else %}{{ kpi('Suma wydatków vs plan', (wydatki - plan_suma)|zl(true), '', 'text-danger' if wydatki > plan_suma else 'text-success') }}{% endif %}
+</div>
+{% if czekajace %}
+<div class="alert alert-warning d-flex gap-2 flex-wrap align-items-center">
+  <span class="me-auto">Niezaksięgowane płatności cykliczne: {% for c in czekajace %}{{ c.opis }} ({{ c.kwota|zl }}){{ ', ' if not loop.last }}{% endfor %}</span>
+  <form method="post" action="{{ url_for('cykliczne_ksieguj') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sm btn-dark">Zaksięguj</button></form>
+</div>
+{% endif %}
+{% if do_sprawdzenia %}<div class="alert alert-info">Pozycje bez pewnej kategorii: {{ do_sprawdzenia }}. Popraw je przyciskiem „Edytuj”, a aplikacja je zapamięta.</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card h-100">
+    <div class="card-header">Wydatki narastająco{% if prog.biezacy %} · prognoza na koniec miesiąca: {{ prog.koniec|zl }}{% endif %}</div>
+    <div class="card-body"><div class="wykres"><canvas id="c1"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Na co idą pieniądze</div>
+    <div class="card-body"><div class="wykres"><canvas id="c2"></canvas></div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">💡 Wnioski</div><div class="card-body">
+    <ul class="mb-0">{% for w in wnioski %}<li class="mb-2">{{ w }}</li>{% else %}<li>Dodaj wydatki, a pojawią się podpowiedzi.</li>{% endfor %}</ul>
+  </div></div></div>
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header">Ostatnie operacje</div><div class="card-body">{{ tabela(ostatnie, csrf) }}</div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+wykres('c1','line',{{ prog.dni|tojson }},[
+ {label:'Wydane',data:{{ prog.rzeczywiste|tojson }},borderColor:'#e03131',backgroundColor:'rgba(224,49,49,.12)',fill:true,pointRadius:0},
+ {label:'Prognoza',data:{{ prog.linia|tojson }},borderColor:'#4c6ef5',borderDash:[6,5],pointRadius:0},
+ {label:'Plan',data:{{ prog.dni|tojson }}.map(()=>{{ plan_suma }}),borderColor:'#868e96',borderWidth:1,pointRadius:0}
+],{scales:{y:{beginAtZero:true}}});
+const k = {{ kategorie|tojson }};
+wykres('c2','doughnut',k.map(x=>x.nazwa),[{data:k.map(x=>x.kwota),backgroundColor:k.map(x=>x.kolor)}],{plugins:{legend:{position:'bottom'}}});
+</script>{% endblock %}

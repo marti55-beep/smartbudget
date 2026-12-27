@@ -1,0 +1,21 @@
+body{background:var(--bs-tertiary-bg)}
+.boczne{width:230px;position:fixed;inset:0 auto 0 0;background:#17212b;color:#fff;padding:1.2rem .8rem;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.boczne a{color:#c3ced9;text-decoration:none;padding:.55rem .8rem;border-radius:.6rem;white-space:nowrap}
+.boczne a:hover{background:#ffffff14;color:#fff}
+.boczne a.aktywny{background:#2f9e6e;color:#fff;font-weight:600}
+.marka{font-weight:700;font-size:1.25rem;padding:0 .8rem 1rem}
+.tresc{margin-left:230px;padding:1.5rem;max-width:1400px}
+.card{border:0;box-shadow:0 1px 4px #0000000f;border-radius:1rem}
+.card-header{background:transparent;font-weight:600;border:0;padding-top:1rem}
+.kpi{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+td,th{font-variant-numeric:tabular-nums}
+.kafel{display:block;text-decoration:none;color:inherit;transition:transform .15s}
+.kafel:hover{transform:translateY(-3px)}
+.ikona{font-size:2rem}
+.kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.kal div{border-radius:.4rem;padding:.3rem;min-height:3.2rem;font-size:.75rem;text-align:center}
+.wykres{position:relative;height:280px}
+@media(max-width:800px){
+ .boczne{position:static;width:100%;flex-direction:row;overflow-x:auto;padding:.5rem}
+ .marka{display:none}.tresc{margin-left:0;padding:1rem}
+}

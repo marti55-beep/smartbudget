@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block naglowek %}Cele oszczędnościowe{% endblock %}
+{% block content %}
+{% if srednia is not none %}<div class="alert alert-info">W ostatnich miesiącach zostawało Ci średnio {{ srednia|zl }} miesięcznie.</div>{% endif %}
+<div class="card mb-3"><div class="card-body"><form method="post" class="row g-2"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="col-md-5"><input name="nazwa" class="form-control" placeholder="np. Wakacje" required></div>
+  <div class="col-md-2"><input name="kwota" inputmode="decimal" class="form-control" placeholder="kwota celu" required></div>
+  <div class="col-md-3"><input type="date" name="termin" class="form-control" title="Termin (opcjonalnie)"></div>
+  <div class="col-md-2"><button class="btn btn-success w-100">Dodaj cel</button></div>
+</form></div></div>
+<div class="row g-3">
+{% for c in cele %}<div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
+  <div class="d-flex justify-content-between"><h5>{{ '🎉' if c.procent == 100 else '🐷' }} {{ c.nazwa }}</h5>
+    <form method="post" action="{{ url_for('cel_akcja', i=c.id, akcja='usun') }}" onsubmit="return confirm('Usunąć cel?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn-close" aria-label="Usuń"></button></form></div>
+  <div class="kpi">{{ c.odlozone|zl }} <small class="fs-6 text-body-secondary">z {{ c.kwota|zl }}</small></div>
+  <div class="progress my-2"><div class="progress-bar bg-success" style="width:{{ c.procent }}%">{{ c.procent }}%</div></div>
+  {% if c.miesiecznie %}<small>Do {{ c.termin }} odkładaj ok. {{ c.miesiecznie|zl }} miesięcznie.</small>{% endif %}
+  <form method="post" action="{{ url_for('cel_akcja', i=c.id, akcja='wplac') }}" class="d-flex gap-1 mt-2"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <input name="kwota" inputmode="decimal" class="form-control form-control-sm" placeholder="kwota" required>
+    <button class="btn btn-sm btn-success">Wpłać</button>
+    <button class="btn btn-sm btn-outline-secondary" formaction="{{ url_for('cel_akcja', i=c.id, akcja='wyplac') }}">Wypłać</button>
+  </form>
+</div></div></div>{% else %}<p class="text-body-secondary">Dodaj pierwszy cel.</p>{% endfor %}
+</div>
+{% endblock %}
