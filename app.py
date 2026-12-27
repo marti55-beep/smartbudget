@@ -1,9 +1,8 @@
-import hmac
 import io
 import os
 import re
 import secrets
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pandas as pd
 from flask import (Flask, Response, abort, flash, g, redirect, render_template,
@@ -28,6 +27,7 @@ def sekret():
 
 app = Flask(__name__)
 app.secret_key = sekret()
+app.permanent_session_lifetime = timedelta(days=90)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 baza.init_db()
 
@@ -41,12 +41,10 @@ def zamknij(_):
 
 @app.before_request
 def ochrona():
-    # opcjonalne hasło (ważne, jeśli aplikacja jest publicznie w internecie)
-    haslo = os.environ.get("SMARTBUDGET_HASLO")
-    if haslo:
-        auth = request.authorization
-        if not auth or not hmac.compare_digest((auth.password or "").encode(), haslo.encode()):
-            return Response("Wymagane hasło", 401, {"WWW-Authenticate": 'Basic realm="SmartBudget"'})
+    # każdy odwiedzający otrzymuje własną, odizolowaną sesję bez konieczności logowania
+    session.permanent = True
+    if not re.fullmatch(r"[0-9a-f]{32}", str(session.get("uid", ""))):
+        session["uid"] = secrets.token_hex(16)
     # ochrona formularzy przed CSRF
     session.setdefault("csrf", secrets.token_hex(16))
     if request.method == "POST" and request.form.get("csrf") != session["csrf"]:
@@ -66,7 +64,8 @@ def wspolne():
     m = session.get("miesiac") or date.today().strftime("%Y-%m")
     return dict(
         miesiac=m, miesiac_nazwa=an.nazwa_miesiaca(m), poprzedni=an.przesun(m, -1), nastepny=an.przesun(m, 1),
-        KATEGORIE=kt.KATEGORIE, dzis=date.today().isoformat(), ma_klucz=bool(kt.klucz_api()), csrf=session.get("csrf"),
+        KATEGORIE=kt.KATEGORIE, dzis=date.today().isoformat(), ma_klucz=bool(kt.klucz_api()),
+        ma_haslo=True, csrf=session.get("csrf"),
     )
 
 
@@ -214,9 +213,15 @@ def paragon():
         opis = str(p["opis"])[:200]
         regula = reguly.get(kt.uprosc(kt.nazwa_produktu(opis)))
         trafienie = kt.ze_slownika(opis)
-        kat = regula[0] if regula else p["kategoria"]
-        pod = regula[1] if regula else (trafienie[1] if trafienie and trafienie[0] == kat else "")
-        pozycje.append(dict(opis=opis, kwota=p["kwota"], kategoria=kat, podkategoria=pod, zrodlo="AI"))
+        if regula:
+            kat, pod, zr = regula[0], regula[1], "nauczone"
+        elif trafienie:
+            kat, pod, zr = trafienie[0], trafienie[1], "słownik"
+        else:
+            kat = p["kategoria"] if p.get("kategoria") in kt.KATEGORIE else "Inne"
+            pod = (p.get("podkategoria") or "").strip() or "Pozostałe"
+            zr = "AI"
+        pozycje.append(dict(opis=opis, kwota=p["kwota"], kategoria=kat, podkategoria=pod, zrodlo=zr))
     return render_template("dodaj.html", pozycje=pozycje)
 
 
@@ -477,10 +482,11 @@ def test_ai():
 
 @app.route("/popraw_kategorie", methods=["POST"])
 def popraw_kategorie():
-    """Ponownie kategoryzuje wpisy z 'Inne' i oznaczone jako niepewne."""
+    """Ponownie kategoryzuje wpisy z 'Inne', oznaczone jako niepewne lub bez podkategorii."""
     lista = db().execute(
         "SELECT id, opis FROM transakcje WHERE typ='Wydatek' AND (kategoria NOT IN (%s) "
-        "OR ((kategoria='Inne' OR zrodlo='do sprawdzenia') AND COALESCE(zrodlo,'') != 'ręcznie'))"
+        "OR ((kategoria='Inne' OR zrodlo='do sprawdzenia' OR COALESCE(podkategoria,'')='') "
+        "AND COALESCE(zrodlo,'') != 'ręcznie'))"
         % ",".join("?" * len(kt.KATEGORIE)), list(kt.KATEGORIE)).fetchall()
     ile = 0
     for r, (kat, pod, zr) in zip(lista, kt.kategoryzuj([r["opis"] or "" for r in lista], baza.reguly())):

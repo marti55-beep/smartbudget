@@ -1,12 +1,16 @@
 import os
+import re
+import secrets
 import sqlite3
 
-from flask import g
+from flask import g, has_request_context, session
 
 from kategoryzacja import KATEGORIE, nazwa_produktu, uprosc, ze_slownika
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_NAME = os.environ.get("SMARTBUDGET_DB", os.path.join(BASE_DIR, "budzet.db"))
+_DOMYSLNA_BAZA = os.path.join(BASE_DIR, "budzet.db")
+DB_NAME = os.environ.get("SMARTBUDGET_DB", _DOMYSLNA_BAZA)
+KATALOG_SESJI = os.path.join(BASE_DIR, "dane_uzytkownikow")
 
 SCHEMAT = """
 CREATE TABLE IF NOT EXISTS transakcje (
@@ -23,21 +27,43 @@ CREATE TABLE IF NOT EXISTS cykliczne (
 """
 
 
-def polacz():
-    conn = sqlite3.connect(DB_NAME)
+def _sciezka_bazy():
+    """Zwraca osobną bazę SQLite dla każdej sesji przeglądarki (bez logowania)."""
+    wymuszona = os.environ.get("SMARTBUDGET_DB")
+    if wymuszona:
+        return wymuszona
+    if DB_NAME != _DOMYSLNA_BAZA:
+        return DB_NAME
+    if has_request_context():
+        uid = session.get("uid", "")
+        if not re.fullmatch(r"[0-9a-f]{32}", str(uid)):
+            uid = secrets.token_hex(16)
+            session["uid"] = uid
+            session.permanent = True
+        os.makedirs(KATALOG_SESJI, exist_ok=True)
+        return os.path.join(KATALOG_SESJI, f"{uid}.db")
+    return DB_NAME
+
+
+def polacz(sciezka=None):
+    conn = sqlite3.connect(sciezka or _sciezka_bazy())
     conn.row_factory = sqlite3.Row
     return conn
 
 
 def db():
     if "db" not in g:
-        g.db = polacz()
+        sciezka = _sciezka_bazy()
+        nowa = not os.path.exists(sciezka) or os.path.getsize(sciezka) == 0
+        if nowa:
+            init_db(sciezka)
+        g.db = polacz(sciezka)
     return g.db
 
 
-def init_db():
+def init_db(sciezka=None):
     """Tworzy tabele i rozszerza starą bazę bez utraty danych."""
-    conn = polacz()
+    conn = polacz(sciezka)
     conn.executescript(SCHEMAT)
     kolumny = {r["name"] for r in conn.execute("PRAGMA table_info(transakcje)")}
     for nazwa in ("podkategoria", "zrodlo", "cykliczne_id"):
