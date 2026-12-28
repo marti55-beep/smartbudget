@@ -572,9 +572,8 @@ def eksport():
 @app.route("/demo", methods=["POST"])
 def demo():
     """Sześć miesięcy przykładowych danych, żeby wykresy miały co pokazać."""
-    if db().execute("SELECT 1 FROM transakcje LIMIT 1").fetchone():
-        flash("Demo można załadować tylko do pustej bazy, żeby nie mieszać go z Twoimi danymi.", "warning")
-        return redirect(url_for("pulpit"))
+    # ponowne kliknięcie zastępuje stare demo, własne wpisy zostają
+    db().execute("DELETE FROM transakcje WHERE zrodlo='demo'")
     pozycje = [
         (1, "Czynsz i media", 1650, "S"), (3, "Internet i telefon", 120, "S"), (6, "Bilet miesięczny MPK", 110, "S"),
         (2, "Ketchup", 6.99, "Z"), (2, "Mleko", 3.79, "Z"), (4, "Chleb", 6.50, "Z"), (4, "Ser żółty", 12.99, "Z"),
@@ -589,16 +588,24 @@ def demo():
     wyniki = kt.kategoryzuj([p[1] for p in pozycje], {})
     for i in range(6):
         m = an.przesun(m0, -i)
-        baza.dodaj_transakcje(f"{m}-01", "Przychód", "Przychód", "Nie dotyczy", "Wynagrodzenie", 4200)
-        baza.dodaj_transakcje(f"{m}-01", "Przychód", "Przychód", "Nie dotyczy", "Stypendium", 1000)
-        for n, ((dzien, opis, kwota, r), (kat, pod, zr)) in enumerate(zip(pozycje, wyniki)):
+        baza.dodaj_transakcje(f"{m}-01", "Przychód", "Przychód", "Nie dotyczy", "Wynagrodzenie", 4200, zrodlo="demo")
+        baza.dodaj_transakcje(f"{m}-01", "Przychód", "Przychód", "Nie dotyczy", "Stypendium", 1000, zrodlo="demo")
+        for n, ((dzien, opis, kwota, r), (kat, pod, _)) in enumerate(zip(pozycje, wyniki)):
             if i == 0 and dzien > date.today().day:
                 continue
             k = kwota if r == "S" else round(kwota * (1 + ((i * 7 + n * 3) % 9 - 4) / 30), 2)
-            baza.dodaj_transakcje(f"{m}-{dzien:02d}", "Wydatek", kat, "Stały" if r == "S" else "Zmienny", opis, k, pod, zr)
+            baza.dodaj_transakcje(f"{m}-{dzien:02d}", "Wydatek", kat, "Stały" if r == "S" else "Zmienny", opis, k, pod, "demo")
     db().commit()
     session["miesiac"] = m0
     flash("Załadowano dane demonstracyjne z 6 miesięcy.", "success")
+    return redirect(url_for("pulpit"))
+
+
+@app.route("/demo/usun", methods=["POST"])
+def demo_usun():
+    ile = db().execute("DELETE FROM transakcje WHERE zrodlo='demo'").rowcount
+    db().commit()
+    flash(f"Usunięto wpisy demonstracyjne: {ile}.", "secondary")
     return redirect(url_for("pulpit"))
 
 

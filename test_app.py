@@ -60,6 +60,37 @@ class Testy(unittest.TestCase):
         self.post("/cele", nazwa="Wakacje", kwota="1000", termin="2027-06-01")
         self.assertIn("Wakacje", self.post("/cele/1/wplac", kwota="100").text)
 
+    def test_demo_nie_rusza_wlasnych_wpisow(self):
+        baza_testowa = aplikacja.baza.polacz()
+        ile = lambda warunek: baza_testowa.execute(f"SELECT COUNT(*) FROM transakcje WHERE {warunek}").fetchone()[0]
+        self.post("/dodaj", data="2026-12-10", typ="Wydatek", kategoria="AUTO", opis="mój wpis", kwota="5")
+        wlasne = ile("COALESCE(zrodlo,'') != 'demo'")
+        self.post("/demo")
+        po_pierwszym = ile("zrodlo='demo'")
+        self.post("/demo")
+        self.assertEqual(ile("zrodlo='demo'"), po_pierwszym)
+        self.post("/demo/usun")
+        self.assertEqual(ile("zrodlo='demo'"), 0)
+        self.assertEqual(ile("1"), wlasne)
+        baza_testowa.close()
+
+    def test_osobna_baza_na_sesje(self):
+        stare = os.environ.pop("SMARTBUDGET_DB"), aplikacja.baza.DB_NAME, aplikacja.baza.KATALOG_SESJI
+        aplikacja.baza.DB_NAME = aplikacja.baza._DOMYSLNA_BAZA
+        aplikacja.baza.KATALOG_SESJI = tempfile.mkdtemp()
+        try:
+            pierwsza, druga = aplikacja.app.test_client(), aplikacja.app.test_client()
+            for klient in (pierwsza, druga):
+                klient.get("/")
+            with pierwsza.session_transaction() as s:
+                csrf = s["csrf"]
+            pierwsza.post("/dodaj", data={"csrf": csrf, "data": "2026-12-10", "typ": "Wydatek",
+                                          "kategoria": "AUTO", "opis": "tajny zakup", "kwota": "5"})
+            self.assertIn("tajny zakup", pierwsza.get("/wydatki?miesiac=2026-12").text)
+            self.assertNotIn("tajny zakup", druga.get("/wydatki?miesiac=2026-12").text)
+        finally:
+            os.environ["SMARTBUDGET_DB"], aplikacja.baza.DB_NAME, aplikacja.baza.KATALOG_SESJI = stare
+
     def test_csrf(self):
         self.assertEqual(self.k.post("/usun/1").status_code, 400)
 
